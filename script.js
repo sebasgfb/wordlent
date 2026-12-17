@@ -3,13 +3,14 @@ let intentos = 6;
 let palabra = '';
 let juegoListo = false;
 let juegoTerminado = false;
+let comprobando = false;
 const button = document.getElementById("guess-button");
 const input = document.getElementById("guess-input");
 const grid = document.getElementById("grid");
 const guesses = document.getElementById("guesses");
 const intentosRestantes = document.getElementById("intentos-restantes");
 const teclado = document.getElementById("teclado");
-const diccionario = ['MANOS', 'TIGRE', 'SILLA', 'FUEGO', 'COCHE', 'PERRO', 'GATOS', 'MESAS', 'PATIO', 'LUNES', 'JUEGO', 'BEBES', 'RADIO', 'SOLAR', 'PULPO', 'CIELO', 'HOYOS', 'ROJOS', 'RELOJ'];
+const API = 'https://rae-api.com/api';
 const COLORES = {
     verde: '#79b851',
     amarillo: '#f3c237',
@@ -17,28 +18,19 @@ const COLORES = {
 };
 const RANGO_COLOR = { gris: 1, amarillo: 2, verde: 3 };
 const FILAS_TECLADO = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+const MENSAJE_API = 'No se pudo consultar la API. El intento no se tomó como válido.';
 
-function palabrasValidas(lista) {
-    if (!Array.isArray(lista)) return [];
-    const vistas = new Set();
-    const limpias = [];
-    for (const item of lista) {
-        const palabraLimpia = String(item || '').toUpperCase();
-        if (/^[A-Z]{5}$/.test(palabraLimpia) && !vistas.has(palabraLimpia)) {
-            vistas.add(palabraLimpia);
-            limpias.push(palabraLimpia);
-        }
-    }
-    return limpias;
+// Tildes y eñe pasan a la letra base: limón es LIMON, niño es NINO.
+function plegar(valor) {
+    return String(valor || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/[^A-Z]/g, '');
 }
 
-const listaPrincipal = palabrasValidas(typeof PALABRAS === 'undefined' ? [] : PALABRAS);
-const listaRespaldo = palabrasValidas(diccionario);
-const palabrasAceptadas = new Set(listaPrincipal.length ? listaPrincipal.concat(listaRespaldo) : listaRespaldo);
-
-function elegirPalabra() {
-    const fuente = listaPrincipal.length ? listaPrincipal : listaRespaldo;
-    return fuente[Math.floor(Math.random() * fuente.length)];
+function normalizarEntrada(valor) {
+    return plegar(valor).slice(0, 5);
 }
 
 function actualizarIntentos() {
@@ -52,24 +44,86 @@ function actualizarIntentos() {
 }
 
 function habilitarJuego(listo) {
-    input.disabled = !listo || juegoTerminado;
-    button.disabled = !listo;
+    input.disabled = !listo || juegoTerminado || comprobando;
+    button.disabled = !listo || comprobando;
     teclado.querySelectorAll('button').forEach(function(tecla) {
-        tecla.disabled = !listo || juegoTerminado;
+        tecla.disabled = !listo || juegoTerminado || comprobando;
     });
 }
 
-// La lista propia es la fuente. La lista corta solo entra si la principal no carga.
-function obtenerPalabra() {
-    palabra = elegirPalabra();
-    juegoListo = palabra.length === 5;
-    habilitarJuego(juegoListo);
-    actualizarIntentos();
-    if (juegoListo) input.focus();
+async function pedirJson(url) {
+    const respuesta = await fetch(url);
+    if (!respuesta.ok) {
+        throw new Error('API ' + respuesta.status);
+    }
+    return respuesta.json();
 }
 
-function normalizarEntrada(valor) {
-    return String(valor || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+// La ñ es letra propia en el diccionario. El tablero usa N, así que también
+// se consultan las grafías con ñ de esa misma palabra plegada.
+function variantesDeConsulta(plegada) {
+    const posiciones = [];
+    for (let i = 0; i < plegada.length; i++) {
+        if (plegada[i] === 'N') posiciones.push(i);
+    }
+    const variantes = [];
+    const total = 1 << posiciones.length;
+    for (let mascara = 0; mascara < total; mascara++) {
+        const letras = plegada.split('');
+        for (let bit = 0; bit < posiciones.length; bit++) {
+            if (mascara & (1 << bit)) letras[posiciones[bit]] = 'Ñ';
+        }
+        variantes.push(letras.join('').toLowerCase());
+    }
+    return variantes;
+}
+
+async function palabraReal(plegada) {
+    const consultas = variantesDeConsulta(plegada);
+    const url = API + '/lemario/exists?' + consultas.map(function(palabraConsulta) {
+        return 'w=' + encodeURIComponent(palabraConsulta);
+    }).join('&');
+    const cuerpo = await pedirJson(url);
+    if (!cuerpo || cuerpo.ok !== true || !Array.isArray(cuerpo.data)) {
+        throw new Error('respuesta inválida');
+    }
+    return cuerpo.data.some(function(item) { return item && item.exists === true; });
+}
+
+async function obtenerPalabra() {
+    juegoListo = false;
+    palabra = '';
+    button.textContent = '↵';
+    habilitarJuego(false);
+    actualizarIntentos();
+    limpiarError();
+
+    try {
+        for (let intento = 0; intento < 8; intento++) {
+            const cuerpo = await pedirJson(API + '/lemario/random?length=5&difficulty=easy');
+            const cruda = cuerpo && cuerpo.ok && cuerpo.data ? cuerpo.data.word : '';
+            const plegada = plegar(cruda);
+            if (/^[A-Z]{5}$/.test(plegada)) {
+                palabra = plegada;
+                juegoListo = true;
+                habilitarJuego(true);
+                actualizarIntentos();
+                input.focus();
+                return;
+            }
+        }
+        throw new Error('sin palabra jugable');
+    } catch (error) {
+        juegoListo = false;
+        intentosRestantes.textContent = '';
+        errorCaracteres('No se pudo obtener la palabra. La API no responde.');
+        button.textContent = 'Reintentar';
+        button.disabled = false;
+        input.disabled = true;
+        teclado.querySelectorAll('button').forEach(function(tecla) {
+            tecla.disabled = true;
+        });
+    }
 }
 
 input.addEventListener('input', function() {
@@ -80,6 +134,10 @@ input.addEventListener('input', function() {
 button.addEventListener("click", function() {
     if (juegoTerminado) {
         location.reload();
+        return;
+    }
+    if (!juegoListo) {
+        obtenerPalabra();
         return;
     }
     intentar();
@@ -169,8 +227,10 @@ function actualizarTeclado(intento, resultado) {
     }
 }
 
-function intentar() {
-    if (!juegoListo || juegoTerminado || palabra.length !== 5) {
+async function intentar() {
+    if (comprobando || juegoTerminado) return;
+
+    if (!juegoListo || palabra.length !== 5) {
         errorCaracteres("La palabra todavía no está lista");
         return;
     }
@@ -186,12 +246,27 @@ function intentar() {
 
     if (!validarIntento(INTENTO)) {
         errorCaracteres("El intento solo puede tener letras :)");
-        input.value = '';
         return;
     }
 
-    if (!palabrasAceptadas.has(INTENTO)) {
-        errorCaracteres("Esa palabra no está en la lista :)");
+    comprobando = true;
+    habilitarJuego(true);
+
+    let existe = false;
+    try {
+        existe = await palabraReal(INTENTO);
+    } catch (error) {
+        comprobando = false;
+        habilitarJuego(true);
+        errorCaracteres(MENSAJE_API);
+        return;
+    }
+
+    comprobando = false;
+    habilitarJuego(true);
+
+    if (!existe) {
+        errorCaracteres("Esa palabra no está en el diccionario :)");
         input.value = '';
         return;
     }
@@ -215,13 +290,13 @@ function intentar() {
 }
 
 function agregarLetra(letra) {
-    if (!juegoListo || juegoTerminado) return;
+    if (!juegoListo || juegoTerminado || comprobando) return;
     input.value = normalizarEntrada(input.value + letra);
     input.focus();
 }
 
 function borrarLetra() {
-    if (!juegoListo || juegoTerminado) return;
+    if (!juegoListo || juegoTerminado || comprobando) return;
     input.value = input.value.slice(0, -1);
     input.focus();
 }
@@ -237,7 +312,7 @@ function crearTeclado() {
             enter.className = 'tecla tecla-ancha';
             enter.textContent = 'OK';
             enter.disabled = true;
-            enter.addEventListener('click', intentar);
+            enter.addEventListener('click', function() { intentar(); });
             row.appendChild(enter);
         }
 
