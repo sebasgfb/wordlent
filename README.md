@@ -48,4 +48,5 @@ Si las listas no cargan, el juego lo dice y no inventa una palabra.
 - Podés escribir tildes y ñ en el campo. Las tildes se pliegan; la ñ queda como Ñ.
 - Un intento que no es una palabra real, o que no tiene 5 letras, no gasta intento.
 - Verde: la letra está en esa posición. Amarillo: la letra está en la palabra, en otra posición. Gris: la letra no está, o ya se contaron todas sus apariciones.
-- Si ganás, se muestra la fila ganadora. Si se acaban los intentos, se revela la palabra.
+- Si ganás o se acaban los intentos, aparece un cartel encima del juego. Si perdiste, el cartel muestra la palabra secreta, incluida la Ñ si la lleva.
+- El botón del cartel empieza otra partida. El botón de al lado del campo solo envía el intento. Mientras el cartel está visible, el campo y el teclado quedan apagados.

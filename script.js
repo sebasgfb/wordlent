@@ -12,6 +12,10 @@ const grid = document.getElementById("grid");
 const guesses = document.getElementById("guesses");
 const intentosRestantes = document.getElementById("intentos-restantes");
 const teclado = document.getElementById("teclado");
+const cartel = document.getElementById("cartel");
+const cartelTitulo = document.getElementById("cartel-titulo");
+const cartelDetalle = document.getElementById("cartel-detalle");
+const cartelBoton = document.getElementById("cartel-boton");
 const COLORES = {
     verde: '#79b851',
     amarillo: '#f3c237',
@@ -48,10 +52,11 @@ function actualizarIntentos() {
 }
 
 function habilitarJuego(listo) {
-    input.disabled = !listo || juegoTerminado || comprobando;
-    button.disabled = !listo || comprobando;
+    const bloqueado = !listo || juegoTerminado || comprobando;
+    input.disabled = bloqueado;
+    button.disabled = bloqueado;
     teclado.querySelectorAll('button').forEach(function(tecla) {
-        tecla.disabled = !listo || juegoTerminado || comprobando;
+        tecla.disabled = bloqueado;
     });
 }
 
@@ -127,15 +132,15 @@ input.addEventListener('input', function() {
 });
 
 button.addEventListener("click", function() {
-    if (juegoTerminado) {
-        location.reload();
-        return;
-    }
     if (!juegoListo) {
         obtenerPalabra();
         return;
     }
     intentar();
+});
+
+cartelBoton.addEventListener("click", function() {
+    empezarDeNuevo();
 });
 
 input.addEventListener("keydown", function(event) {
@@ -145,15 +150,52 @@ input.addEventListener("keydown", function(event) {
     }
 });
 
-function terminar(mensaje) {
+function mostrarCartel(gano) {
+    cartelTitulo.textContent = gano ? '¡GANASTE!' : '¡PERDISTE!';
+    if (gano) {
+        cartelDetalle.textContent = '';
+        cartelDetalle.hidden = true;
+    } else {
+        cartelDetalle.hidden = false;
+        cartelDetalle.textContent = 'La palabra era ' + palabra;
+    }
+    cartel.hidden = false;
+    cartelBoton.focus();
+}
+
+function ocultarCartel() {
+    cartel.hidden = true;
+    cartelTitulo.textContent = '';
+    cartelDetalle.textContent = '';
+    cartelDetalle.hidden = true;
+}
+
+function limpiarTeclado() {
+    teclado.querySelectorAll('.tecla').forEach(function(tecla) {
+        tecla.classList.remove('verde', 'amarillo', 'gris');
+        tecla.style.backgroundColor = '';
+        delete tecla.dataset.estado;
+    });
+}
+
+function empezarDeNuevo() {
+    if (!juegoTerminado) return;
+    ocultarCartel();
+    juegoTerminado = false;
+    intentos = 6;
+    input.value = '';
+    limpiarError();
+    grid.innerHTML = '';
+    limpiarTeclado();
+    obtenerPalabra();
+}
+
+function terminar(gano) {
     juegoTerminado = true;
-    input.disabled = true;
-    guesses.innerHTML = mensaje;
-    button.disabled = false;
-    button.textContent = "Nuevo juego";
+    input.value = '';
     intentosRestantes.textContent = '';
     habilitarJuego(false);
-    button.disabled = false;
+    mostrarCartel(gano);
 }
 
 function errorCaracteres(mensaje) {
@@ -259,7 +301,7 @@ function intentar() {
     input.value = '';
 
     if (INTENTO === palabra) {
-        terminar("<p class='mensaje'>¡GANASTE!</p>");
+        terminar(true);
         return;
     }
 
@@ -267,7 +309,7 @@ function intentar() {
     actualizarIntentos();
 
     if (intentos === 0) {
-        terminar("<p class='mensaje'>¡PERDISTE!</p><p class='mensaje'>La palabra era " + palabra + "</p>");
+        terminar(false);
         return;
     }
 
