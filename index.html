@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Wordlen't</title>
+    <link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css" />
     <script src="script.js" defer></script>
   </head>
@@ -12,7 +14,7 @@
       <h1>Wordlen't</h1>
     </header>
     <main id="contenedor">
-      <p class="ayuda">Ingrese su intento c:</p>
+      <p class="ayuda">Ingrese su intento</p>
       <div class="entrada">
         <label class="sr-only" for="guess-input">Intento de 5 letras</label>
         <input type="text" id="guess-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" disabled />
@@ -24,7 +26,7 @@
       <div id="teclado" aria-label="Teclado"></div>
     </main>
     <footer>
-      <p>Programando Paraguay - 2023 :D</p>
+      <p>Programando Paraguay - 2023</p>
     </footer>
   </body>
 </html>
