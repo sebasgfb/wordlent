@@ -44,6 +44,7 @@ Si las listas no cargan, el juego lo dice y no inventa una palabra.
 
 ## Cómo se juega
 
+- El botón `?` de la esquina abre un cartel con las reglas, en ejemplos de colores. Se cierra con Cerrar, con Escape o tocando el fondo.
 - Escribí un intento de 5 letras y envialo con el botón, con Enter o con el teclado en pantalla. Ese teclado incluye la Ñ.
 - Podés escribir tildes y ñ en el campo. Las tildes se pliegan; la ñ queda como Ñ.
 - Un intento que no es una palabra real, o que no tiene 5 letras, no gasta intento.

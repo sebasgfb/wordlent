@@ -16,6 +16,14 @@ const cartel = document.getElementById("cartel");
 const cartelTitulo = document.getElementById("cartel-titulo");
 const cartelDetalle = document.getElementById("cartel-detalle");
 const cartelBoton = document.getElementById("cartel-boton");
+const botonAyuda = document.getElementById("boton-ayuda");
+const ayudaCartel = document.getElementById("ayuda");
+const ayudaCaja = ayudaCartel.querySelector(".ayuda-caja");
+const ayudaCuerpo = ayudaCartel.querySelector(".ayuda-cuerpo");
+const ayudaCerrar = document.getElementById("ayuda-cerrar");
+const MOVIMIENTO_SUAVE = window.matchMedia("(prefers-reduced-motion: reduce)");
+let ayudaAbierta = false;
+let ayudaCerrando = false;
 const COLORES = {
     verde: '#79b851',
     amarillo: '#f3c237',
@@ -143,6 +151,28 @@ cartelBoton.addEventListener("click", function() {
     empezarDeNuevo();
 });
 
+botonAyuda.addEventListener("click", function() {
+    abrirAyuda();
+});
+
+ayudaCerrar.addEventListener("click", function() {
+    cerrarAyuda();
+});
+
+ayudaCartel.addEventListener("click", function(event) {
+    if (event.target === ayudaCartel) cerrarAyuda();
+});
+
+document.addEventListener("keydown", function(event) {
+    if (!ayudaAbierta) return;
+    if (event.key === "Escape") {
+        event.preventDefault();
+        cerrarAyuda();
+        return;
+    }
+    if (event.key === "Tab") atraparFocoAyuda(event);
+});
+
 input.addEventListener("keydown", function(event) {
     if (event.key === 'Enter') {
         event.preventDefault();
@@ -264,8 +294,87 @@ function actualizarTeclado(intento, resultado) {
     }
 }
 
+function focosAyuda() {
+    return [ayudaCerrar];
+}
+
+function atraparFocoAyuda(event) {
+    if (!ayudaCaja.contains(document.activeElement)) {
+        event.preventDefault();
+        ayudaCerrar.focus();
+        return;
+    }
+    const focos = focosAyuda();
+    const primero = focos[0];
+    const ultimo = focos[focos.length - 1];
+    if (document.activeElement === ayudaCaja) {
+        event.preventDefault();
+        ayudaCerrar.focus();
+        return;
+    }
+    if (event.shiftKey && document.activeElement === primero) {
+        event.preventDefault();
+        ultimo.focus();
+    } else if (!event.shiftKey && document.activeElement === ultimo) {
+        event.preventDefault();
+        primero.focus();
+    }
+}
+
+function abrirAyuda() {
+    if (ayudaAbierta || ayudaCerrando) return;
+    ayudaAbierta = true;
+    ayudaCartel.hidden = false;
+    ayudaCartel.setAttribute("aria-hidden", "false");
+    botonAyuda.setAttribute("aria-expanded", "true");
+    ayudaCuerpo.scrollTop = 0;
+    document.body.classList.add("ayuda-abierta");
+    requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+            if (!ayudaAbierta) return;
+            ayudaCartel.classList.add("abierto");
+            ayudaCaja.focus({ preventScroll: true });
+        });
+    });
+}
+
+function terminarCierreAyuda() {
+    ayudaCartel.classList.remove("abierto");
+    ayudaCartel.hidden = true;
+    ayudaCartel.setAttribute("aria-hidden", "true");
+    botonAyuda.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("ayuda-abierta");
+    ayudaCerrando = false;
+    ayudaAbierta = false;
+    if (!cartel.hidden) {
+        cartelBoton.focus();
+        return;
+    }
+    botonAyuda.focus();
+}
+
+function cerrarAyuda() {
+    if (!ayudaAbierta || ayudaCerrando) return;
+    ayudaCerrando = true;
+    ayudaCartel.classList.remove("abierto");
+    if (MOVIMIENTO_SUAVE.matches) {
+        terminarCierreAyuda();
+        return;
+    }
+    let listo = false;
+    function acabar(event) {
+        if (event && event.target !== ayudaCartel) return;
+        if (listo) return;
+        listo = true;
+        ayudaCartel.removeEventListener("transitionend", acabar);
+        terminarCierreAyuda();
+    }
+    ayudaCartel.addEventListener("transitionend", acabar);
+    window.setTimeout(acabar, 320);
+}
+
 function intentar() {
-    if (comprobando || juegoTerminado) return;
+    if (comprobando || juegoTerminado || ayudaAbierta) return;
 
     if (!juegoListo || palabra.length !== 5) {
         errorCaracteres("La palabra todavía no está lista");
@@ -317,13 +426,13 @@ function intentar() {
 }
 
 function agregarLetra(letra) {
-    if (!juegoListo || juegoTerminado || comprobando) return;
+    if (!juegoListo || juegoTerminado || comprobando || ayudaAbierta) return;
     input.value = normalizarEntrada(input.value + letra);
     input.focus();
 }
 
 function borrarLetra() {
-    if (!juegoListo || juegoTerminado || comprobando) return;
+    if (!juegoListo || juegoTerminado || comprobando || ayudaAbierta) return;
     input.value = input.value.slice(0, -1);
     input.focus();
 }
@@ -369,5 +478,6 @@ function crearTeclado() {
     });
 }
 
+ayudaCartel.setAttribute("aria-hidden", "true");
 crearTeclado();
 obtenerPalabra();
