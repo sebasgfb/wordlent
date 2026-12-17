@@ -1,23 +1,27 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Wordlen't</title>
     <link rel="stylesheet" href="style.css" />
+    <script src="palabras.js" defer></script>
     <script src="script.js" defer></script>
   </head>
   <body>
     <h1>Wordlen't</h1>
     <div id="contenedor">
       <p>Ingrese su intento c:</p>
-      <input type="text" id="guess-input"/>
-      <button id="guess-button">↵</button>
+      <label class="sr-only" for="guess-input">Intento de 5 letras</label>
+      <input type="text" id="guess-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" disabled />
+      <button id="guess-button" type="button" disabled>↵</button>
+      <p id="intentos-restantes">Preparando la palabra...</p>
       <div id="grid"></div>
-      <p id="guesses"></p>
+      <p id="guesses" role="status"></p>
+      <div id="teclado" aria-label="Teclado"></div>
     </div>
     <footer>
-      <p>Programando Paraguay - 2023 :D</p>    
+      <p>Programando Paraguay - 2023 :D</p>
     </footer>
   </body>
 </html>
