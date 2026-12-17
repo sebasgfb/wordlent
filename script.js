@@ -4,29 +4,33 @@ let palabra = '';
 let juegoListo = false;
 let juegoTerminado = false;
 let comprobando = false;
+let aceptadas = null;
+let secretas = [];
 const button = document.getElementById("guess-button");
 const input = document.getElementById("guess-input");
 const grid = document.getElementById("grid");
 const guesses = document.getElementById("guesses");
 const intentosRestantes = document.getElementById("intentos-restantes");
 const teclado = document.getElementById("teclado");
-const API = 'https://rae-api.com/api';
 const COLORES = {
     verde: '#79b851',
     amarillo: '#f3c237',
     gris: '#a4aec4'
 };
 const RANGO_COLOR = { gris: 1, amarillo: 2, verde: 3 };
-const FILAS_TECLADO = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
-const MENSAJE_API = 'No se pudo consultar la API. El intento no se tomó como válido.';
+const FILAS_TECLADO = ['QWERTYUIOP', 'ASDFGHJKLÑ', 'ZXCVBNM'];
+const MENSAJE_LISTAS = 'No se pudieron cargar las palabras.';
 
-// Tildes y eñe pasan a la letra base: limón es LIMON, niño es NINO.
+// Las tildes pasan a la vocal base. La Ñ es letra propia y no se pliega a N.
+// limón queda LIMON, niñez queda NIÑEZ.
 function plegar(valor) {
     return String(valor || '')
+        .replace(/ñ/gi, '\u0000')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\u0000/g, 'Ñ')
         .toUpperCase()
-        .replace(/[^A-Z]/g, '');
+        .replace(/[^A-ZÑ]/g, '');
 }
 
 function normalizarEntrada(valor) {
@@ -57,43 +61,35 @@ function enfocarIntento() {
     input.focus();
 }
 
-async function pedirJson(url) {
-    const respuesta = await fetch(url);
-    if (!respuesta.ok) {
-        throw new Error('API ' + respuesta.status);
-    }
-    return respuesta.json();
+function leerLista(texto) {
+    return String(texto || '')
+        .split(/\r?\n/)
+        .map(function(linea) { return linea.trim(); })
+        .filter(function(linea) { return /^[A-ZÑ]{5}$/.test(linea); });
 }
 
-// La ñ es letra propia en el diccionario. El tablero usa N, así que también
-// se consultan las grafías con ñ de esa misma palabra plegada.
-function variantesDeConsulta(plegada) {
-    const posiciones = [];
-    for (let i = 0; i < plegada.length; i++) {
-        if (plegada[i] === 'N') posiciones.push(i);
+async function cargarListas() {
+    if (aceptadas && secretas.length) return;
+    const respuestas = await Promise.all([
+        fetch('palabras.txt'),
+        fetch('secretas.txt')
+    ]);
+    if (!respuestas[0].ok || !respuestas[1].ok) {
+        throw new Error('listas');
     }
-    const variantes = [];
-    const total = 1 << posiciones.length;
-    for (let mascara = 0; mascara < total; mascara++) {
-        const letras = plegada.split('');
-        for (let bit = 0; bit < posiciones.length; bit++) {
-            if (mascara & (1 << bit)) letras[posiciones[bit]] = 'Ñ';
-        }
-        variantes.push(letras.join('').toLowerCase());
+    const textos = await Promise.all([
+        respuestas[0].text(),
+        respuestas[1].text()
+    ]);
+    const palabras = leerLista(textos[0]);
+    const posibles = leerLista(textos[1]);
+    const conjunto = new Set(palabras);
+    const jugables = posibles.filter(function(candidata) { return conjunto.has(candidata); });
+    if (!conjunto.size || !jugables.length) {
+        throw new Error('listas vacías');
     }
-    return variantes;
-}
-
-async function palabraReal(plegada) {
-    const consultas = variantesDeConsulta(plegada);
-    const url = API + '/lemario/exists?' + consultas.map(function(palabraConsulta) {
-        return 'w=' + encodeURIComponent(palabraConsulta);
-    }).join('&');
-    const cuerpo = await pedirJson(url);
-    if (!cuerpo || cuerpo.ok !== true || !Array.isArray(cuerpo.data)) {
-        throw new Error('respuesta inválida');
-    }
-    return cuerpo.data.some(function(item) { return item && item.exists === true; });
+    aceptadas = conjunto;
+    secretas = jugables;
 }
 
 async function obtenerPalabra() {
@@ -105,24 +101,17 @@ async function obtenerPalabra() {
     limpiarError();
 
     try {
-        for (let intento = 0; intento < 8; intento++) {
-            const cuerpo = await pedirJson(API + '/lemario/random?length=5&difficulty=easy');
-            const cruda = cuerpo && cuerpo.ok && cuerpo.data ? cuerpo.data.word : '';
-            const plegada = plegar(cruda);
-            if (/^[A-Z]{5}$/.test(plegada)) {
-                palabra = plegada;
-                juegoListo = true;
-                habilitarJuego(true);
-                actualizarIntentos();
-                input.focus();
-                return;
-            }
-        }
-        throw new Error('sin palabra jugable');
+        await cargarListas();
+        const indice = Math.floor(Math.random() * secretas.length);
+        palabra = secretas[indice];
+        juegoListo = true;
+        habilitarJuego(true);
+        actualizarIntentos();
+        input.focus();
     } catch (error) {
         juegoListo = false;
         intentosRestantes.textContent = '';
-        errorCaracteres('No se pudo obtener la palabra. La API no responde.');
+        errorCaracteres(MENSAJE_LISTAS);
         button.textContent = 'Reintentar';
         button.disabled = false;
         input.disabled = true;
@@ -175,7 +164,7 @@ function limpiarError() {
 }
 
 function validarIntento(intento) {
-    return /^[A-Z]{5}$/.test(intento);
+    return /^[A-ZÑ]{5}$/.test(intento);
 }
 
 // Verde primero; el amarillo solo usa las letras que todavía no se contaron.
@@ -233,7 +222,7 @@ function actualizarTeclado(intento, resultado) {
     }
 }
 
-async function intentar() {
+function intentar() {
     if (comprobando || juegoTerminado) return;
 
     if (!juegoListo || palabra.length !== 5) {
@@ -257,24 +246,7 @@ async function intentar() {
         return;
     }
 
-    comprobando = true;
-    habilitarJuego(true);
-
-    let existe = false;
-    try {
-        existe = await palabraReal(INTENTO);
-    } catch (error) {
-        comprobando = false;
-        habilitarJuego(true);
-        errorCaracteres(MENSAJE_API);
-        enfocarIntento();
-        return;
-    }
-
-    comprobando = false;
-    habilitarJuego(true);
-
-    if (!existe) {
+    if (!aceptadas || !aceptadas.has(INTENTO)) {
         errorCaracteres("Esa palabra no está en el diccionario :)");
         input.value = '';
         enfocarIntento();
