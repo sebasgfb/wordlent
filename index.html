@@ -10,6 +10,7 @@
     <script src="script.js" defer></script>
   </head>
   <body>
+    <button id="boton-ayuda" class="boton-ayuda" type="button" aria-haspopup="dialog" aria-controls="ayuda" aria-expanded="false" aria-label="Cómo se juega">?</button>
     <header class="cabecera">
       <h1>Wordlen't</h1>
     </header>
@@ -33,6 +34,63 @@
         <p id="cartel-titulo" class="mensaje"></p>
         <p id="cartel-detalle" class="cartel-detalle"></p>
         <button id="cartel-boton" type="button">Empezar de nuevo</button>
+      </div>
+    </div>
+    <div id="ayuda" class="ayuda-cartel" hidden>
+      <div class="ayuda-caja" role="dialog" aria-modal="true" aria-labelledby="ayuda-titulo" tabindex="-1">
+        <div class="ayuda-cuerpo">
+        <h2 id="ayuda-titulo">Cómo se juega</h2>
+        <p class="ayuda-intro">Adiviná la palabra de <strong>5 letras</strong>. Tenés <strong>6 intentos</strong>.</p>
+
+        <p class="ayuda-regla">Verde: la letra está en su lugar.</p>
+        <div class="ayuda-fila" aria-hidden="true">
+          <span class="letra-ayuda verde">A</span>
+          <span class="letra-ayuda">R</span>
+          <span class="letra-ayuda">B</span>
+          <span class="letra-ayuda">O</span>
+          <span class="letra-ayuda">L</span>
+        </div>
+        <p class="ayuda-nota">Si la secreta es ABAJO y jugás ARBOL, la A queda verde.</p>
+
+        <p class="ayuda-regla">Amarillo: la letra está en la palabra, pero en otro lugar.</p>
+        <div class="ayuda-fila" aria-hidden="true">
+          <span class="letra-ayuda">C</span>
+          <span class="letra-ayuda amarillo">A</span>
+          <span class="letra-ayuda">S</span>
+          <span class="letra-ayuda">A</span>
+          <span class="letra-ayuda">S</span>
+        </div>
+        <p class="ayuda-nota">Si la secreta es ABAJO y jugás CASAS, la A queda amarilla.</p>
+
+        <p class="ayuda-regla">Gris: la letra no está en la palabra.</p>
+        <div class="ayuda-fila" aria-hidden="true">
+          <span class="letra-ayuda gris">N</span>
+          <span class="letra-ayuda">I</span>
+          <span class="letra-ayuda">E</span>
+          <span class="letra-ayuda">V</span>
+          <span class="letra-ayuda">E</span>
+        </div>
+        <p class="ayuda-nota">Si la secreta es ABAJO y jugás NIEVE, la N queda gris.</p>
+
+        <p class="ayuda-regla">La Ñ es una letra propia. No se juega como N.</p>
+        <div class="ayuda-fila" aria-hidden="true">
+          <span class="letra-ayuda">N</span>
+          <span class="letra-ayuda">I</span>
+          <span class="letra-ayuda">Ñ</span>
+          <span class="letra-ayuda">E</span>
+          <span class="letra-ayuda">Z</span>
+        </div>
+        <p class="ayuda-nota">NIÑEZ tiene 5 letras. La Ñ va en su propia casilla, en el teclado y en el tablero.</p>
+
+        <p class="ayuda-regla">Las tildes se pliegan a la vocal base.</p>
+        <p class="ayuda-pliegue"><span>limón</span><span class="ayuda-flecha" aria-hidden="true">→</span><span class="ayuda-fila ayuda-fila-inline" aria-hidden="true"><span class="letra-ayuda">L</span><span class="letra-ayuda">I</span><span class="letra-ayuda">M</span><span class="letra-ayuda">O</span><span class="letra-ayuda">N</span></span></p>
+        <p class="ayuda-nota">limón se juega como LIMON. La tilde no ocupa una letra aparte.</p>
+
+        <p class="ayuda-regla">Cómo se empieza de nuevo</p>
+        <p class="ayuda-nota">Al ganar o perder aparece un cartel. El botón Empezar de nuevo limpia el tablero y arranca otra partida.</p>
+        <p class="ayuda-muestra" aria-hidden="true">Empezar de nuevo</p>
+        </div>
+        <button id="ayuda-cerrar" type="button">Cerrar</button>
       </div>
     </div>
   </body>
