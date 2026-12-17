@@ -150,7 +150,7 @@ function terminar(mensaje) {
     input.disabled = true;
     guesses.innerHTML = mensaje;
     button.disabled = false;
-    button.textContent = "Nuevo Juego c:";
+    button.textContent = "Nuevo juego";
     intentosRestantes.textContent = '';
     habilitarJuego(false);
     button.disabled = false;
@@ -235,19 +235,19 @@ function intentar() {
     input.value = INTENTO;
 
     if (INTENTO.length !== 5) {
-        errorCaracteres("El intento debe tener 5 letras :)");
+        errorCaracteres("El intento debe tener 5 letras");
         enfocarIntento();
         return;
     }
 
     if (!validarIntento(INTENTO)) {
-        errorCaracteres("El intento solo puede tener letras :)");
+        errorCaracteres("El intento solo puede tener letras");
         enfocarIntento();
         return;
     }
 
     if (!aceptadas || !aceptadas.has(INTENTO)) {
-        errorCaracteres("Esa palabra no está en el diccionario :)");
+        errorCaracteres("Esa palabra no está en el diccionario");
         input.value = '';
         enfocarIntento();
         return;
@@ -259,7 +259,7 @@ function intentar() {
     input.value = '';
 
     if (INTENTO === palabra) {
-        terminar("<p class='mensaje'>¡GANASTE! 😀</p>");
+        terminar("<p class='mensaje'>¡GANASTE!</p>");
         return;
     }
 
@@ -267,7 +267,7 @@ function intentar() {
     actualizarIntentos();
 
     if (intentos === 0) {
-        terminar("<p class='mensaje'>¡PERDISTE! 😖</p><p class='mensaje'>La palabra era " + palabra + "</p>");
+        terminar("<p class='mensaje'>¡PERDISTE!</p><p class='mensaje'>La palabra era " + palabra + "</p>");
         return;
     }
 
