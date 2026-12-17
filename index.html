@@ -9,17 +9,21 @@
     <script src="script.js" defer></script>
   </head>
   <body>
-    <h1>Wordlen't</h1>
-    <div id="contenedor">
-      <p>Ingrese su intento c:</p>
-      <label class="sr-only" for="guess-input">Intento de 5 letras</label>
-      <input type="text" id="guess-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" disabled />
-      <button id="guess-button" type="button" disabled>↵</button>
+    <header class="cabecera">
+      <h1>Wordlen't</h1>
+    </header>
+    <main id="contenedor">
+      <p class="ayuda">Ingrese su intento c:</p>
+      <div class="entrada">
+        <label class="sr-only" for="guess-input">Intento de 5 letras</label>
+        <input type="text" id="guess-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" disabled />
+        <button id="guess-button" type="button" disabled>↵</button>
+      </div>
       <p id="intentos-restantes">Preparando la palabra...</p>
       <div id="grid"></div>
       <p id="guesses" role="status"></p>
       <div id="teclado" aria-label="Teclado"></div>
-    </div>
+    </main>
     <footer>
       <p>Programando Paraguay - 2023 :D</p>
     </footer>
