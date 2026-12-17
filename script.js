@@ -51,6 +51,12 @@ function habilitarJuego(listo) {
     });
 }
 
+// Mientras la palabra carga o la partida terminó, el foco no se mueve.
+function enfocarIntento() {
+    if (!juegoListo || juegoTerminado || comprobando || input.disabled) return;
+    input.focus();
+}
+
 async function pedirJson(url) {
     const respuesta = await fetch(url);
     if (!respuesta.ok) {
@@ -241,11 +247,13 @@ async function intentar() {
 
     if (INTENTO.length !== 5) {
         errorCaracteres("El intento debe tener 5 letras :)");
+        enfocarIntento();
         return;
     }
 
     if (!validarIntento(INTENTO)) {
         errorCaracteres("El intento solo puede tener letras :)");
+        enfocarIntento();
         return;
     }
 
@@ -259,6 +267,7 @@ async function intentar() {
         comprobando = false;
         habilitarJuego(true);
         errorCaracteres(MENSAJE_API);
+        enfocarIntento();
         return;
     }
 
@@ -268,6 +277,7 @@ async function intentar() {
     if (!existe) {
         errorCaracteres("Esa palabra no está en el diccionario :)");
         input.value = '';
+        enfocarIntento();
         return;
     }
 
@@ -286,7 +296,10 @@ async function intentar() {
 
     if (intentos === 0) {
         terminar("<p class='mensaje'>¡PERDISTE! 😖</p><p class='mensaje'>La palabra era " + palabra + "</p>");
+        return;
     }
+
+    enfocarIntento();
 }
 
 function agregarLetra(letra) {
